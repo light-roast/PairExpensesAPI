@@ -6,6 +6,7 @@ namespace PairExpensesAPI.Data
 {
 	public class DataContext : DbContext
 	{
+		public DbSet<PairExpensesAPI.Entities.MobileSession> MobileSessions => Set<PairExpensesAPI.Entities.MobileSession>();
 		public DbSet<User> Users { get; set; } = null!;
 		public DbSet<Debt> Debts { get; set; } = null!;
 		public DbSet<Payment> Payments { get; set; } = null!;

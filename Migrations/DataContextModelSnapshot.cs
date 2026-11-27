@@ -15,7 +15,33 @@ namespace PairExpensesAPI.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.2");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
+
+            modelBuilder.Entity("PairExpensesAPI.Entities.MobileSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviousTokenHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MobileSessions");
+                });
 
             modelBuilder.Entity("PairXpensesAPI.Debt", b =>
                 {
@@ -133,6 +159,17 @@ namespace PairExpensesAPI.Migrations
                             Password = "default_diffindb",
                             Username = "maritza.30.r"
                         });
+                });
+
+            modelBuilder.Entity("PairExpensesAPI.Entities.MobileSession", b =>
+                {
+                    b.HasOne("PairXpensesAPI.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PairXpensesAPI.Debt", b =>

@@ -13,7 +13,7 @@ namespace PairExpensesAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class AccountController : ControllerBase
+    public partial class AccountController : ControllerBase
     {
         private readonly IConfiguration _config;
         private readonly DataContext _context;
@@ -59,8 +59,9 @@ namespace PairExpensesAPI.Controllers
         }
 
 
-        private User? Authenticate(string Username, string Password)
+        private User? Authenticate(string? Username, string? Password)
         {
+            if (string.IsNullOrEmpty(Username) || string.IsNullOrEmpty(Password)) return null;
             var currentUser = _context.Users
                 .FirstOrDefault(user => user.Username.ToLower() == Username.ToLower()
                    && user.Password == Password);
