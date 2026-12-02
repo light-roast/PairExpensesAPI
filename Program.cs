@@ -1,4 +1,9 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using PairExpensesAPI.Auth;
+using PairXpensesAPI;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PairExpensesAPI.Data;
@@ -6,6 +11,17 @@ using PairExpensesAPI.OpenApi;
 using PairXpensesAPI.Services;
 using Serilog;
 using System.Text;
+
+if (args.Length > 0 && args[0] == "--migrate-passwords")
+{
+    if (args.Length != 2)
+    {
+        Console.Error.WriteLine("Usage: --migrate-passwords <path to an offline database copy>");
+        return 1;
+    }
+
+    return await PasswordMigration.RunAsync(args[1]);
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +34,13 @@ builder.Host.UseSerilog();
 var connectionString = builder.Configuration.GetConnectionString("Database") ?? "Data Source=Database.db";
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("account-login", context => AccountRateLimit(context, 10));
+    options.AddPolicy("mobile-refresh", context => AccountRateLimit(context, 30));
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -77,8 +100,24 @@ app.UseCors(policy =>
 });
 
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+return 0;
+
+static RateLimitPartition<string> AccountRateLimit(HttpContext context, int limit)
+{
+    var address = context.Connection.RemoteIpAddress;
+    if (address?.IsIPv4MappedToIPv6 == true) address = address.MapToIPv4();
+    return RateLimitPartition.GetFixedWindowLimiter(address?.ToString() ?? "unknown", _ =>
+        new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+}

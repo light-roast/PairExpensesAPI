@@ -1,4 +1,7 @@
-﻿using IdentityModel;
+using IdentityModel;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using PairExpensesAPI.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,14 +21,16 @@ namespace PairExpensesAPI.Controllers
         private readonly IConfiguration _config;
         private readonly DataContext _context;
         private readonly ILogger<AccountController> _logger;
+        private readonly IPasswordHasher<User> _passwordHasher;
 
        
 
-        public AccountController(IConfiguration config, DataContext context, ILogger<AccountController> logger)
+        public AccountController(IConfiguration config, DataContext context, ILogger<AccountController> logger, IPasswordHasher<User> passwordHasher)
         {
             _config = config;
             _context = context;
             _logger = logger;
+            _passwordHasher = passwordHasher;
         }
 
         public class LoginModel
@@ -35,6 +40,7 @@ namespace PairExpensesAPI.Controllers
         }
 
         [HttpPost("Login")]
+        [EnableRateLimiting("account-login")]
         public IActionResult Login([FromBody] LoginModel model)
         {
             _logger.LogInformation("Login request");
@@ -59,19 +65,18 @@ namespace PairExpensesAPI.Controllers
         }
 
 
-        private User? Authenticate(string? Username, string? Password)
+        private User? Authenticate(string? username, string? password)
         {
-            if (string.IsNullOrEmpty(Username) || string.IsNullOrEmpty(Password)) return null;
-            var currentUser = _context.Users
-                .FirstOrDefault(user => user.Username.ToLower() == Username.ToLower()
-                   && user.Password == Password);
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password)) return null;
 
-            if (currentUser != null)
-            {
-                return currentUser;
-            }
+            var normalizedUsername = username.ToLower();
+            var user = _context.Users.AsNoTracking()
+                .FirstOrDefault(user => user.Password != null && user.Username != null && user.Username.ToLower() == normalizedUsername);
+            if (user?.Password is not string storedHash || !storedHash.StartsWith(PasswordMigration.HashPrefix, StringComparison.Ordinal))
+                return null;
 
-            return null;
+            return _passwordHasher.VerifyHashedPassword(user, storedHash[PasswordMigration.HashPrefix.Length..], password)
+                == PasswordVerificationResult.Failed ? null : user;
         }
         private string GenerateJwt(User user)
         {

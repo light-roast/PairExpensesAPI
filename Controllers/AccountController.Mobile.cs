@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.RateLimiting;
+using PairExpensesAPI.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PairExpensesAPI.Entities;
@@ -12,6 +14,7 @@ public partial class AccountController
     public record MobileLogout(Guid SessionId, string RefreshToken);
 
     [HttpPost("mobile/login")]
+    [EnableRateLimiting("account-login")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> MobileLogin(LoginModel model, CancellationToken cancellation)
     {
@@ -33,6 +36,7 @@ public partial class AccountController
     }
 
     [HttpPost("mobile/refresh")]
+    [EnableRateLimiting("mobile-refresh")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> MobileRefreshSession(MobileRefresh request, CancellationToken cancellation)
     {
@@ -40,12 +44,19 @@ public partial class AccountController
         var next = HashToken(request.NextToken);
         if (current is null || next is null || current == next) return BadRequest();
 
+        var hasCandidate = await _context.MobileSessions.AnyAsync(s =>
+            s.Id == request.SessionId && s.ExpiresUtc > DateTime.UtcNow
+            && (s.TokenHash == current || s.PreviousTokenHash == current), cancellation);
+        if (!hasCandidate) return Unauthorized();
+
         // SQLite reserves the writer before reading, so rotation and revocation are serialized.
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellation);
         var session = await _context.MobileSessions.Include(s => s.User)
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, cancellation);
         var now = DateTime.UtcNow;
-        if (session is null || session.ExpiresUtc <= now) return Unauthorized();
+        if (session is null || session.ExpiresUtc <= now
+            || session.User.Password?.StartsWith(PasswordMigration.HashPrefix, StringComparison.Ordinal) != true)
+            return Unauthorized();
 
         if (session.TokenHash == current)
         {
