@@ -21,15 +21,8 @@ namespace PairXpensesAPI.Services
 
 		public void CreatePayment(Payment payment)
 		{
-			try
-			{
-				_context.Payments.Add(payment);
-				_context.SaveChanges();
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine($"Error al crear el pago: {ex.Message}");
-			}
+			_context.Payments.Add(payment);
+			_context.SaveChanges();
 		}
 
 		public void DeletePayment(Payment payment)

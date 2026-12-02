@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -52,7 +53,17 @@ namespace PairXpensesAPI.Controllers
 		{
 			if (!this.IsAllowedForUser(_userService, debt.UserId)) return Forbid();
 
-            _debtService.CreateDebt(debt);
+            try
+            {
+                _debtService.CreateDebt(debt);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex, "Could not save debt for user {UserId}", debt.UserId);
+                return Problem(statusCode: StatusCodes.Status500InternalServerError,
+                    detail: "Could not save the debt.");
+            }
+
             _logger.LogInformation("Debt created");
             return Ok("Debt created successfully");
 		}

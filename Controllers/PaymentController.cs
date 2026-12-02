@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -63,7 +64,17 @@ namespace PairXpensesAPI.Controllers
 		{
 			if (!this.IsAllowedForUser(_userService, payment.UserId)) return Forbid();
 
-			_paymentService.CreatePayment(payment);
+            try
+            {
+                _paymentService.CreatePayment(payment);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex, "Could not save payment for user {UserId}", payment.UserId);
+                return Problem(statusCode: StatusCodes.Status500InternalServerError,
+                    detail: "Could not save the payment.");
+            }
+
             _logger.LogInformation("Payment created");
             return Ok("Payment created successfully.");
 		}

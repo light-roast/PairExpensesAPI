@@ -22,15 +22,8 @@ namespace PairXpensesAPI.Services
 
 		public void CreateDebt(Debt debt)
 		{
-			try
-			{
-				_context.Debts.Add(debt);
-				_context.SaveChanges();
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine($"Error al crear la deuda: {ex.Message}");
-			}
+			_context.Debts.Add(debt);
+			_context.SaveChanges();
 		}
 
 		public void DeleteDebt(Debt debt)
