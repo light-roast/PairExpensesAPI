@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PairXpensesAPI;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
@@ -7,6 +7,7 @@ namespace PairExpensesAPI.Data
 	public class DataContext : DbContext
 	{
 		public DbSet<PairExpensesAPI.Entities.MobileSession> MobileSessions => Set<PairExpensesAPI.Entities.MobileSession>();
+		public DbSet<PairExpensesAPI.Entities.PairSetting> PairSettings => Set<PairExpensesAPI.Entities.PairSetting>();
 		public DbSet<User> Users { get; set; } = null!;
 		public DbSet<Debt> Debts { get; set; } = null!;
 		public DbSet<Payment> Payments { get; set; } = null!;

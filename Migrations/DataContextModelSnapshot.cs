@@ -43,6 +43,22 @@ namespace PairExpensesAPI.Migrations
                     b.ToTable("MobileSessions");
                 });
 
+            modelBuilder.Entity("PairExpensesAPI.Entities.PairSetting", b =>
+                {
+                    b.Property<string>("PairRole")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Percentage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PairRole");
+
+                    b.ToTable("PairSettings");
+                });
+
             modelBuilder.Entity("PairXpensesAPI.Debt", b =>
                 {
                     b.Property<int>("Id")
