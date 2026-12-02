@@ -17,6 +17,29 @@ namespace PairExpensesAPI.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
 
+            modelBuilder.Entity("PairExpensesAPI.Entities.ClosedMonth", b =>
+                {
+                    b.Property<string>("PairRole")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Month")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ClosedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntriesJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReportJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PairRole", "Month");
+
+                    b.ToTable("ClosedMonths");
+                });
+
             modelBuilder.Entity("PairExpensesAPI.Entities.MobileSession", b =>
                 {
                     b.Property<Guid>("Id")

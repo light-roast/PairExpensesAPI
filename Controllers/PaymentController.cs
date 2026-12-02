@@ -11,6 +11,7 @@ namespace PairXpensesAPI.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+    [PairExpensesAPI.Services.OpenMonth]
 	[Authorize(Roles="pair1, pair2")]
 	public class PaymentController : ControllerBase
 	{
@@ -64,6 +65,10 @@ namespace PairXpensesAPI.Controllers
 		{
 			if (!this.IsAllowedForUser(_userService, payment.UserId)) return Forbid();
 
+            var db = HttpContext.RequestServices.GetRequiredService<PairExpensesAPI.Data.DataContext>();
+            if (payment.CreateDate < db.MonthStart || payment.CreateDate >= db.MonthEnd)
+                return BadRequest("Entry date must be in the selected month.");
+
             try
             {
                 _paymentService.CreatePayment(payment);
@@ -114,15 +119,5 @@ namespace PairXpensesAPI.Controllers
             return Ok("Payment deleted successfully.");
 		}
 
-		[HttpDelete("deleteall")]
-		public IActionResult DeleteAllPayments()
-		{
-			var pair = this.GetCallerPair();
-			if (pair is null) return Unauthorized("The user's role could not be determined.");
-
-			_paymentService.DeleteAllPayments(pair);
-			_logger.LogInformation("All payments deleted for {Pair}", pair);
-			return Ok("All payments deleted successfully.");
-		}
 	}
 }

@@ -8,7 +8,11 @@ namespace PairExpensesAPI.Data
 	{
 		public DbSet<PairExpensesAPI.Entities.MobileSession> MobileSessions => Set<PairExpensesAPI.Entities.MobileSession>();
 		public DbSet<PairExpensesAPI.Entities.PairSetting> PairSettings => Set<PairExpensesAPI.Entities.PairSetting>();
-		public DbSet<User> Users { get; set; } = null!;
+		public DbSet<PairExpensesAPI.Entities.ClosedMonth> ClosedMonths => Set<PairExpensesAPI.Entities.ClosedMonth>();
+        public DateTime MonthStart { get; set; } = Services.AccountingMonth.Current;
+        public DateTime MonthEnd => MonthStart.AddMonths(1);
+
+        public DbSet<User> Users { get; set; } = null!;
 		public DbSet<Debt> Debts { get; set; } = null!;
 		public DbSet<Payment> Payments { get; set; } = null!;
 
@@ -27,7 +31,9 @@ namespace PairExpensesAPI.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
-			modelBuilder
+			modelBuilder.Entity<Payment>().HasQueryFilter(p => p.CreateDate >= MonthStart && p.CreateDate < MonthEnd);
+            modelBuilder.Entity<Debt>().HasQueryFilter(d => d.CreateDate >= MonthStart && d.CreateDate < MonthEnd);
+            modelBuilder
 				.Entity<User>()
 				.HasData(
 					new User { Id = 1, Name = "Cody1", Username="codyone", Password="default_diffindb", PairRole="pair1" },

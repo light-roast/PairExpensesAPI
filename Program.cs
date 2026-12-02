@@ -34,6 +34,7 @@ builder.Host.UseSerilog();
 var connectionString = builder.Configuration.GetConnectionString("Database") ?? "Data Source=Database.db";
 
 builder.Services.AddControllers();
+builder.Services.AddHostedService<PairExpensesAPI.Services.MonthRetention>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddRateLimiter(options =>
 {
@@ -96,7 +97,11 @@ app.UseCors(policy =>
           .AllowAnyHeader();
 
     if (app.Environment.IsDevelopment())
-        policy.SetIsOriginAllowed(origin => new Uri(origin).Host == "localhost");
+        policy.SetIsOriginAllowed(origin =>
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
+            return uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+        });
 });
 
 app.UseHttpsRedirection();

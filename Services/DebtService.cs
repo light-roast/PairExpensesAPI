@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using PairExpensesAPI.Data;
 using PairExpensesAPI.Entities;
@@ -70,41 +70,5 @@ namespace PairXpensesAPI.Services
 			}
 		}
 
-		public void DeleteAllDebts(string PairRole)
-		{
-			try
-			{
-				if(PairRole == "pair1")
-				{
-					var Debts = _context.Debts.Where(d => d.UserId == 1 || d.UserId == 2).ToList();
-
-									
-					_context.Debts.RemoveRange(Debts);
-
-									
-					_context.SaveChanges();
-				}
-				else if(PairRole == "pair2")
-				{
-					var Debts = _context.Debts.Where(d => d.UserId == 3 || d.UserId == 4).ToList();
-
-									
-					_context.Debts.RemoveRange(Debts);
-
-									
-					_context.SaveChanges();
-				}
-				else
-				{
-					throw new ArgumentException("Invalid PairRole provided. Valid values are 'pair1' and 'pair2'.", nameof(PairRole));
-				}	
-				
-			}
-			catch (Exception ex)
-			{
-				
-				Console.WriteLine($"An error occurred: {ex.Message}");
-			}
-		}
 	}
 }

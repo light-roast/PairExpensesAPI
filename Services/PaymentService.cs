@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AutoMapper;
@@ -25,18 +25,11 @@ namespace PairXpensesAPI.Services
 			_context.SaveChanges();
 		}
 
-		public void DeletePayment(Payment payment)
-		{			
-			try
-			{
-				_context.Payments.Remove(payment);
-				_context.SaveChanges();
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine($"Error al eliminar el pago: {ex.Message}");
-			}
-		}
+        public void DeletePayment(Payment payment)
+        {
+            _context.Payments.Remove(payment);
+            _context.SaveChanges();
+        }
 
 		public List<Payment> GetAllPaymentsByUserId(int userId)
 		{
@@ -75,33 +68,5 @@ namespace PairXpensesAPI.Services
 			}
 		}
 
-		public void DeleteAllPayments(string PairRole)
-		{
-			try
-			{
-				
-				if(PairRole == "pair1")
-				{
-					var payments = _context.Payments.Where(p => p.UserId == 1 || p.UserId == 2).ToList();
-					_context.Payments.RemoveRange(payments);
-					_context.SaveChanges();
-				}
-				else if(PairRole == "pair2")
-				{
-					var payments = _context.Payments.Where(p => p.UserId == 3 || p.UserId == 4).ToList();
-					_context.Payments.RemoveRange(payments);
-					_context.SaveChanges();
-				}
-				else
-				{
-					throw new ArgumentException("Invalid PairRole provided. Valid values are 'pair1' and 'pair2'.", nameof(PairRole));
-				}	
-			}
-			catch (Exception ex)
-			{
-				
-				Console.WriteLine($"An error occurred: {ex.Message}");
-			}
-		}
 	}
 }

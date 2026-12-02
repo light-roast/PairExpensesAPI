@@ -7,6 +7,7 @@ namespace PairXpensesAPI.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+    [PairExpensesAPI.Services.OpenMonth]
 	[Authorize(Roles = "pair1, pair2")]
 	public class ReportController : ControllerBase
 	{

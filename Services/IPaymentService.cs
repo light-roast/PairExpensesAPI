@@ -1,4 +1,4 @@
-﻿using PairExpensesAPI.Entities;
+using PairExpensesAPI.Entities;
 
 namespace PairXpensesAPI.Services
 {
@@ -11,6 +11,5 @@ namespace PairXpensesAPI.Services
 
 		Payment? UpdatePaymentById(Payment paymentToUpdate, PaymentReq updatePayment);
 		long GetTotalPaymentValueByUserId(int userId);
-		void DeleteAllPayments(string PairRole);
 	}
 }

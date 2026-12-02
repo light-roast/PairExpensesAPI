@@ -16,7 +16,7 @@ namespace PairXpensesAPI
 		[Range(0, long.MaxValue, ErrorMessage = "Value must be greater than or equal to 0.")]
 		public long Value { get; set; }
 
-		public DateTime CreateDate { get; set; } = DateTime.Now;
+		public DateTime CreateDate { get; set; } = PairExpensesAPI.Services.AccountingMonth.Today;
 
 		public DateTime UpdateDate { get; set; } = DateTime.Now;
 		[Required]
