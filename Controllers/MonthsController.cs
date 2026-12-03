@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,14 +45,21 @@ public class MonthsController(DataContext db, IReportService reports) : Controll
         });
     }
 
+    [HttpGet("{month}/snapshot")]
+    public IActionResult Snapshot(string month, [FromQuery] int percentageA) =>
+        ReadOrClose(month, percentageA, close: false);
+
     [HttpPost("{month}/close")]
-    public IActionResult Close(string month, [FromQuery] int percentageA)
+    public IActionResult Close(string month, [FromQuery] int percentageA) =>
+        ReadOrClose(month, percentageA, close: true);
+
+    private IActionResult ReadOrClose(string month, int percentageA, bool close)
     {
         if (!Request.Query.ContainsKey("percentageA") || percentageA is < 0 or > 100)
             return BadRequest("Choose a split between 0 and 100.");
         var current = AccountingMonth.Current;
-        if (!AccountingMonth.TryParse(month, out var start) || start >= current || start < current.AddMonths(-6))
-            return BadRequest("Choose a previous month within the retention window.");
+        if (!AccountingMonth.TryParse(month, out var start) || start > current || (close && start == current) || start < current.AddMonths(-6))
+            return BadRequest("Choose an eligible month within the retention window.");
 
         var pair = this.GetCallerPair()!;
         using var transaction = db.Database.BeginTransaction();
@@ -62,7 +70,14 @@ public class MonthsController(DataContext db, IReportService reports) : Controll
         var ids = db.Users.Where(u => u.PairRole == pair).Select(u => u.Id);
         var payments = db.Payments.Where(p => ids.Contains(p.UserId));
         var debts = db.Debts.Where(d => ids.Contains(d.UserId));
-        var entries = new { payments = payments.ToList(), debts = debts.ToList() };
+        var entries = new { payments = payments.OrderBy(p => p.Id).ToList(), debts = debts.OrderBy(d => d.Id).ToList() };
+
+        var savedSplit = db.PairSettings.SingleOrDefault(s => s.PairRole == pair);
+        var fingerprint = JsonSerializer.SerializeToUtf8Bytes(new { pair, month, report, entries, savedSplit }, Json);
+        var version = Convert.ToHexString(SHA256.HashData(fingerprint));
+        if (!close) return Ok(new { report, entries, version });
+        if (Request.Headers.IfMatch.ToString() != $"\"{version}\"")
+            return StatusCode(StatusCodes.Status412PreconditionFailed, "Review the current settlement before closing.");
 
         db.ClosedMonths.Add(new ClosedMonth {
             PairRole = pair, Month = month, ClosedAtUtc = DateTime.UtcNow,
